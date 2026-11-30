@@ -1282,7 +1282,10 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
 
   const totalDueAmount: string | null = await booking_form_el.getByTestId('reservation-cost-summary').textContent();
 
-  let booking_form_submit : Locator = p.getByTestId('reservation-mobile-footer').getByTestId('reservation-mobile-submit-btn');
+  const mobile_scope : Locator = p.locator('main.cr-mobile-content');
+  const desktop_footerscope : Locator = p.locator('div.ant-modal-footer');
+
+  const booking_form_submit : Locator = (mobile_scope.or(desktop_footerscope)).getByTestId('reservation-mobile-submit-btn');
 
   if (LAUNCH_MODE == 'prod') {
     console.log(
