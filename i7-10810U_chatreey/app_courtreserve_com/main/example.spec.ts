@@ -1144,13 +1144,30 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
   //       div[data-testid=reservation-create-page]
   //         div[data-testid=reservation-create-page-inner]
   //           form[data-testid=reservation-form]
-  //             div[data-testid="reservation-card]
+  //             div // formerly [data-testid="reservation-card]
+  //               div.cr-reservation-section-date-time
+  //               div.cr-reservation-section-date-time-controls
+  //               div.cr-reservation-section-date-time-players
+  //               div
+  //                 div[data-testid=reservation-section-disclosure]
+  //               div
+  //               div
+  //                div
+  //                 div "Order Summary"
+  //             ...
   //   div.ant-modal-footer
-  //     div[data-testid=reservation-mobile-footer]
+  //    div // formerly [data-testid=reservation-mobile-footer]
+  //     div
+  //      div
+  //       span "Total Due"
+  //       span "$16.0"
+  //     div
+  //      button[data-testid=reservation-mobile-back-btn]
+  //      button[data-testid=reservation-mobile-submit-btn]
 
-  let booking_system_el: Locator = p.getByTestId('reservation-create-page');
+  let booking_form_el: Locator = p.locator('form > div > div.cr-reservation-section-date-time').locator('xpath=..').locator('xpath=..');
   try {
-  await booking_system_el.getByText('Order Summary').waitFor({state: 'visible', timeout: 130 * 1000});
+  await booking_form_el.getByText('Order Summary').waitFor({state: 'visible', timeout: 130 * 1000});
   } catch (e) {
     if (e instanceof errors.TimeoutError) {
       console.warn((await p.locator('body').innerHTML()) + "\r\n\r\nDid we 'reservation-create-page' or not??");
@@ -1179,9 +1196,9 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
 - checkbox "I agree to the terms above"
 - text: Order Summary
    */
-  console.log('Reservation card: containing form ' + (await booking_system_el.locator('form').getAttribute('class')));
-  let booking_form_el: Locator = booking_system_el.locator('form').getByTestId('reservation-card');
-  console.log('Reservation card: order summary ' + (await booking_form_el.getAttribute('class')));
+  console.log('Reservation card: containing form ' + (await booking_form_el.getAttribute('class')));
+  // let booking_form_el: Locator = booking_system_el.locator('form').getByTestId('reservation-card');
+  // console.log('Reservation card: order summary ' + (await booking_form_el.getAttribute('class')));
 
 
   let disclosure_agree_el: Locator = booking_form_el.getByTestId('reservation-section-disclosure');
@@ -1783,9 +1800,10 @@ test('try booking pickleball', async ({ page }) => {
 
   await login_username_password(page, ready_u!, ready_p!);
 
-  console.log('Where are we going next? If the next step takes more than 15s maybe we got redirected? Did your waiver expire???');
+  const expected_login_success_url_startswith : string = start_url.split('?')[0]; // because the query string doesn't get picked up by the isLoginRedirect on their system
+  console.log('Where are we going next? If the next step to ' + expected_login_success_url_startswith + ' takes more than 15s maybe we got redirected? Did your waiver expire???');
   try {
-    await page.waitForURL(start_url + '*', {timeout: 15 * 1000});
+    await page.waitForURL(expected_login_success_url_startswith + '*', {timeout: 15 * 1000});
     console.log('Ok, it seems we are logged in! ' + page.url());
   } catch (e) {
     if (e instanceof errors.TimeoutError) {
