@@ -306,7 +306,7 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
       // SEARCHING FOR Nov 24 or November 24
       // Quickjump if possible to 2026-11-24
 
-      console.warn((await schedule_el.innerHTML()) + "\r\n\r\nNo scheduler-date-label anymore? What is it then?");
+      console.warn((await p.locator('body').innerHTML()) + "\r\n\r\nNo scheduler-date-label anymore? What is it then?");
       await p.locator('body').ariaSnapshot().then(function(val) { console.log(val); } );
       await p.screenshot({ path: 'scheduler-date-label_' + (new Date()).valueOf() + '.png', fullPage: true });
     }
