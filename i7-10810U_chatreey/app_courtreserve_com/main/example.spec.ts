@@ -171,9 +171,11 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
   const yyyy_mm_dd: string = year_num + '-' + ((month_zerobased < 9) ? '0': '') + (month_zerobased + 1) + '-' + ((day_num < 10) ? '0' : '') + day_num;
 
    console.log('SEARCHING FOR ' + short_date + ' or ' + long_date);
-   console.log('Quickjump if possible to ' + yyyy_mm_dd);
 
-   const mobile_reservations : Locator = p.getByRole('banner').getByText('Pickleball Reservations');
+   // We used to
+   // `const mobile_reservations : Locator = p.getByRole('banner').getByText('Pickleball Reservations');`
+   // but now we are more specific to be sure the date is showing (since we need it next)
+   const mobile_reservations : Locator = p.getByTestId('scheduler-date-label');
  /*
 - banner:
   - button ""
@@ -194,8 +196,135 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
 - region "Notifications"
 */
 
-   const desktop_reservations : Locator = p.getByTestId('scheduler-toolbar-title');
-   await mobile_reservations.or(desktop_reservations).waitFor({state: 'visible'});
+   const desktop_reservations : Locator = p.locator('div > span > i.fa-calendar').locator('xpath=..'); // so `.getByTestId('scheduler-toolbar-title')` doesn't work anymore?
+   /*
+- banner:
+  - 'img "Lifetime Activities: Sunnyvale"'
+  - text: Events, Camps, And Classes  Yuzisee Playwright 
+  - button:
+    - img: 
+- main:
+  - button "Today"
+  - button "Previous day" [disabled]: 
+  - button "Next day": 
+  - text:  Sunday, November 29
+  - textbox "Select date": 11/29/2026
+  - text: Pickleball Reservations
+  - button "Refresh scheduler": 
+  - text: Pickleball 8:00 AM 8:30 AM 9:00 AM 9:30 AM 10:00 AM 10:30 AM 11:00 AM 11:30 AM 12:00 PM 12:30 PM 1:00 PM 1:30 PM 2:00 PM 2:30 PM 3:00 PM 3:30 PM 4:00 PM
+- region "Notifications"
+- region "Notifications"
+- region "Notifications"
+- region "Notifications"
+- region "Notifications"
+- region "Notifications"
+    */
+
+   // On Mobile it goes 'div[data-testid="scheduler-date-wrap"] > span[data-testid="scheduler-date-label"]' but
+   // ...on Desktop it used to be 'div[data-testid="scheduler-date-label-wrap"] > span[data-testid="scheduler-date-label"]'
+   // so 'scheduler-date-label' was the testid for both mobile & desktop view.
+   const openclose_date_picker : Locator = mobile_reservations.or(desktop_reservations);
+   // const openclose_date_picker : Locator = p.getByTestId('scheduler-date-label');
+  try {
+    await openclose_date_picker.waitFor({state: 'visible', timeout: 25 * 1000});
+/*
+
+<div id="react-portal-shell">
+ <div aria-hidden="true" style="position: fixed; top: 0px; left: 0px; height: 2px; width: 0%; background-color: rgb(0, 0, 0); box-shadow: rgba(0, 0, 0, 0.15) 0px 0px 8px; opacity: 0; transition: width 0.2s, opacity 0.2s; transform: translateZ(0px); z-index: 9999;"></div>
+ <div class="css-viwxw0 ant-app cr-theme-app css-var-_r_1_" style="min-height: inherit; width: inherit;">
+  <div data-cr-area="online" style="display: contents; --ant-font-size-h1: 38px; --ant-line-height-h1: 46px; --ant-font-size-h2: 30px; --ant-line-height-h2: 38px; --ant-font-size-h3: 24px; --ant-line-height-h3: 32px; --ant-font-size-h4: 20px; --ant-line-height-h4: 28px; --ant-font-size-h5: 16px; --ant-line-height-h5: 24px; --ant-font-size-h6: 14px; --ant-line-height-h6: 22px;">
+   <div aria-hidden="true" style="position: fixed; top: 0px; left: 0px; height: 2px; width: 0%; background-color: rgb(0, 0, 0); box-shadow: rgba(0, 0, 0, 0.15) 0px 0px 8px; opacity: 0; transition: width 0.2s, opacity 0.2s; transform: translateZ(0px); z-index: 9999;"></div>
+   <div class="css-viwxw0 ant-app cr-theme-app css-var-_r_3_" style="min-height: inherit; width: inherit;">
+   <div data-cr-area="online" style="display: contents; --ant-font-size-h1: 38px; --ant-line-height-h1: 46px; --ant-font-size-h2: 30px; --ant-line-height-h2: 38px; --ant-font-size-h3: 24px; --ant-line-height-h3: 32px; --ant-font-size-h4: 20px; --ant-line-height-h4: 28px; --ant-font-size-h5: 16px; --ant-line-height-h5: 24px; --ant-font-size-h6: 14px; --ant-line-height-h6: 22px;">
+    <div class="acss-9xo5j0">
+
+     <header class="acss-1n94zkg" style="background: rgb(255, 255, 255); color: rgb(37, 23, 48); border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor;">
+      <div class="acss-16x7a6s">
+       <div class="ant-flex css-viwxw0 css-var-_r_3_ ant-flex-align-center ant-flex-vertical" style="flex-direction: column; flex-shrink: 0; gap: 12px;">
+        <img alt="Lifetime Activities: Sunnyvale" class="acss-1cf2qsw" src="https://tgcstorage.blob.core.windows.net/court-reserve-13233/955ed4a0-9c62-4696-9f77-9e4ccaf68f1d.png">
+       </div>
+       <div class="acss-16orfwu">
+        <div class="acss-qwh62q" data-nav-item="true" style="color: rgb(37, 23, 48);">Events, Camps, And Classes<i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i></div>
+	<div class="acss-qwh62q" data-nav-item="true" style="visibility: hidden; position: absolute;">Reservations<i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i></div>
+	<a href="/Online/Announcement/Index/13233" class="acss-qwh62q" data-nav-item="true" style="visibility: hidden; position: absolute;">Announcements<span class="acss-1h3k7n5">2</span></a>
+       </div>
+       <div class="acss-1iz8czs"><span class="acss-8eknmw ph-no-capture" style="color: rgb(37, 23, 48);">...</span><i class="fa-solid fa-chevron-down" style="font-size: 12px;"></i></div>
+       <div class="acss-16zoppg ant-flex css-viwxw0 css-var-_r_3_ ant-flex-align-center ant-flex-justify-center" role="button" tabindex="0" data-testid="header-menu-btn" style="flex-direction: row; border-radius: 6px; height: 36px; width: 36px; color: rgb(37, 23, 48); flex: 0 0 auto;"><span class="anticon" role="img" style="pointer-events: none;"><i class="fa-solid fa-bars" style="font-size: 20px;"></i></span></div>
+      </div>
+     </header>
+
+     <main class="acss-1p4r4hq">
+      <div class="acss-1v9cgjm" data-area="online">
+       <div class="acss-69nr4b">
+        <div class="acss-tdi6tv" aria-hidden="true"></div>
+	<div class="acss-lqn1ci" style="height: 616px;">
+	 <div class="acss-kjcm91">
+	  <div class="acss-xw783w">
+	   <div class="acss-1cpq0dw">
+	    <div class="acss-1jnno4e">
+
+	     <button data-testid="scheduler-today-btn" type="button" class="ant-btn css-viwxw0 css-var-_r_3_ ant-btn-text ant-btn-color-default ant-btn-variant-text acss-d2woo2" style="--cr-btn-hover-bg: var(--ant-btn-bg-color-hover); --cr-btn-hover-border: var(--ant-btn-border-color-hover); --cr-btn-hover-color: var(--ant-btn-text-color-hover); --ant-btn-bg-color-container: var(--cr-field-bg, var(--ant-color-bg-container));"><span>Today</span></button>
+	     <span class="acss-10xeonl" aria-hidden="true"></span>
+	     <button data-testid="scheduler-prev-btn" aria-label="Previous day" type="button" class="ant-btn css-viwxw0 css-var-_r_3_ ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only acss-d2woo2" disabled="" style="--cr-btn-hover-bg: var(--ant-btn-bg-color-hover); --cr-btn-hover-border: var(--ant-btn-border-color-hover); --cr-btn-hover-color: var(--ant-btn-text-color-hover); --ant-btn-bg-color-container: var(--cr-field-bg, var(--ant-color-bg-container));"><span class="ant-btn-icon"><i class="fa-regular fa-chevron-left" style="font-size: 12px;"></i></span></button>
+	     <span class="acss-10xeonl" aria-hidden="true"></span>
+	     <button data-testid="scheduler-next-btn" aria-label="Next day" type="button" class="ant-btn css-viwxw0 css-var-_r_3_ ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only acss-d2woo2" style="--cr-btn-hover-bg: var(--ant-btn-bg-color-hover); --cr-btn-hover-border: var(--ant-btn-border-color-hover); --cr-btn-hover-color: var(--ant-btn-text-color-hover); --ant-btn-bg-color-container: var(--cr-field-bg, var(--ant-color-bg-container));"><span class="ant-btn-icon"><i class="fa-regular fa-chevron-right" style="font-size: 12px;"></i></span></button>
+	     <span class="acss-10xeonl" aria-hidden="true"></span>
+	     <div class="acss-nx00ap">
+	      <span class="acss-14ktyov"><i class="fa-regular fa-calendar" style="font-size: 14px;"></i>Sunday, November 29</span>
+	      <div class="acss-1wd3rdz">
+	       <div class="ant-picker ant-picker-outlined acss-1p4r15s css-viwxw0 css-var-_r_3_ ant-picker-css-var">
+	        <div class="ant-picker-input">
+		 <input aria-invalid="false" autocomplete="off" data-testid="scheduler-date-picker" readonly="" size="12" placeholder="Select date" value="11/29/2026">
+		 <span class="ant-picker-suffix">
+		  <div class="acss-vtjx5e ant-flex css-viwxw0 css-var-_r_3_ ant-flex-align-center" style="flex-direction: row; gap: 6px;">
+		   <span class="anticon acss-145xfvd" role="img" aria-hidden="true" style="height: var(--ant-line-height-p1, 20px); width: var(--ant-line-height-p1, 20px);"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="M8 14h.01"></path><path d="M12 14h.01"></path><path d="M16 14h.01"></path><path d="M8 18h.01"></path><path d="M12 18h.01"></path><path d="M16 18h.01"></path></svg></span>
+	          </div>
+		 </span>
+		</div>
+	       </div>
+
+	       <span aria-live="polite" class="acss-1ofzex2"></span>
+	      </div>
+	     </div>
+	    </div>
+	    <span class="acss-1b3llkr">Pickleball Reservations</span>
+	   </div>
+	   <div class="acss-oev34"></div>
+          </div>
+	  <div class="acss-7gwv64" style="position: relative;">
+	   <div style="overflow: auto; height: 100%; position: relative; touch-action: auto; overscroll-behavior: none;">
+	    <div style="min-height: 1164px; min-width: 248px;">
+	     <div class="acss-198xqaf">
+	      <div class="acss-1wvjhs3" role="button" aria-label="Refresh scheduler" style="min-height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer;"><i class="fa-regular fa-arrows-rotate" style="font-size: 16px;"></i></div>
+	      <div class="acss-15al2uo" style="flex: 1 0 160px;"><span class="acss-14n698v">Pickleball</span></div>
+             </div>
+             <div class="acss-1q66mfy" style="position: relative;">
+	      <div class="acss-1wvjhs3">
+	       <div style="height: 0px;"></div>
+	       <div class="acss-15qz5nd acss-1rw8q4s acss-if1fbc" style="height: 46px;">8:00 AM</div>
+	       <div class="acss-15qz5nd" style="height: 46px;">8:30 AM</div>
+	       <div class="acss-15qz5nd acss-1rw8q4s" style="height: 46px;">9:00 AM</div>
+	       <div class="acss-15qz5nd" style="height: 46px;">9:30 AM</div>
+	       <div class="acss-15qz5nd acss-1rw8q4s" style="height: 46px;">10:00 AM</div>
+	       <div class="acss-15qz5nd" style="height: 46px;">10:30 AM</div>
+	       <div class="acss-15qz5nd acss-1rw8q4s" style="height: 46px;">11:00 AM</div>
+	       <div class="acss-15qz5nd" style="height: 46px;">11:30 AM</div><div class="acss-15qz5nd acss-1rw8q4s" style="height: 46px;">12:00 PM</div><div class="acss-15qz5nd" style="height: 46px;">12:30 PM</div><div class="acss-15qz5nd acss-1rw8q4s" style="height: 46px;">1:00 PM</div><div class="acss-15qz5nd" style="height: 46px;">1:30 PM</div><div class="acss-15qz5nd acss-1rw8q4s" style="height: 46px;">2:00 PM</div><div class="acss-15qz5nd" style="height: 46px;">2:30 PM</div><div class="acss-15qz5nd acss-1rw8q4s" style="height: 46px;">3:00 PM</div><div class="acss-15qz5nd" style="height: 46px;">3:30 PM</div><div class="acss-15qz5nd acss-1rw8q4s" style="height: 46px;">4:00 PM</div></div><div class="acss-5hxkkc" style="flex: 1 0 160px;"><div style="height: 0px;"></div><div class="acss-1k464as" style="height: 46px;"></div><div class="acss-1kykvf0" style="height: 46px;"></div><div class="acss-1k464as" style="height: 46px;"></div><div class="acss-1kykvf0" style="height: 46px;"></div><div class="acss-1k464as" style="height: 46px;"></div><div class="acss-1kykvf0" style="height: 46px;"></div><div class="acss-1k464as" style="height: 46px;"></div><div class="acss-1kykvf0" style="height: 46px;"></div><div class="acss-1k464as" style="height: 46px;"></div><div class="acss-1kykvf0" style="height: 46px;"></div><div class="acss-1k464as" style="height: 46px;"></div><div class="acss-1kykvf0" style="height: 46px;"></div><div class="acss-1k464as" style="height: 46px;"></div><div class="acss-1kykvf0" style="height: 46px;"></div><div class="acss-1k464as" style="height: 46px;"></div><div class="acss-1kykvf0" style="height: 46px;"></div><div class="acss-1k464as" style="height: 46px;"></div></div></div></div></div></div></div></div></div></div></main></div></div></div></div></div></div>
+    ...
+    <script> :hellip </script>
+    <script> :hellip </script>
+    <script> :hellip </script>
+
+<div data-toast-portal="true"><div id="_r_6_" data-base-ui-portal=""><div tabindex="-1" role="region" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications" class="acss-187atlg"></div></div><div id="_r_7_" data-base-ui-portal=""><div tabindex="-1" role="region" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications" class="acss-1d81lj0"></div></div><div id="_r_8_" data-base-ui-portal=""><div tabindex="-1" role="region" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications" class="acss-1eytrph"></div></div><div id="_r_9_" data-base-ui-portal=""><div tabindex="-1" role="region" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications" class="acss-1rtijsj"></div></div><div id="_r_a_" data-base-ui-portal=""><div tabindex="-1" role="region" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications" class="acss-o0igdn"></div></div><div id="_r_b_" data-base-ui-portal=""><div tabindex="-1" role="region" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications" class="acss-1p9ue1h"></div></div></div>
+ */
+  } catch (e) {
+    if (e instanceof errors.TimeoutError) {
+      console.warn((await p.locator('body').innerHTML()) + "\r\n\r\nNo scheduler-toolbar-title right now? What should we be looking for instead?");
+      await p.locator('body').ariaSnapshot().then(function(val) { console.log(val); } );
+      await p.screenshot({ path: 'scheduler-toolbar-title_' + (new Date()).valueOf() + '.png', fullPage: true });
+    }
+    throw e;
+  }
+  console.log('Quickjump if possible to ' + yyyy_mm_dd);
 
   /*
   <div class="acss-oev34">
@@ -220,6 +349,7 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
   </div>
   */
    await expect(p.locator(GENERIC_SPINNER)).toHaveCount(0, {timeout: 9 * 1000});
+   // console.log('No more spinner. Proceed.');
 
    // DESKTOP
    /*
@@ -289,29 +419,49 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
 
     */
 
-   // On Mobile it goes 'div[data-testid="scheduler-date-wrap"] > span[data-testid="scheduler-date-label"]' but
-   // ...on Desktop it's 'div[data-testid="scheduler-date-label-wrap"] > span[data-testid="scheduler-date-label"]'
-   const date_picker : Locator = p.getByTestId('scheduler-date-label');
-   // so 'scheduler-date-label' is the testid for both mobile & desktop view.
-   await date_picker.waitFor({state: 'visible'});
+  try {
+    await openclose_date_picker.waitFor({state: 'visible', timeout: 20 * 1000});
+  } catch (e) {
+    if (e instanceof errors.TimeoutError) {
+      // Strange because https://github.com/yuzisee/nixos-config/actions/runs/43943628104/attempts/1
+      // would "Error: The action 'Book within 6 hours' has timed out after 30 minutes." after
+
+      // WAKEUP: 2026-11-16T19:59:56.982Z UTC
+      // BEGIN LONG WAIT
+      // SEARCHING FOR Nov 24 or November 24
+      // Quickjump if possible to 2026-11-24
+
+      console.warn((await p.locator('body').innerHTML()) + "\r\n\r\nNo scheduler-date-label anymore? What is it then?");
+      await p.locator('body').ariaSnapshot().then(function(val) { console.log(val); } );
+      await p.screenshot({ path: 'scheduler-date-label_' + (new Date()).valueOf() + '.png', fullPage: true });
+    }
+
+    throw e;
+  }
 
     // Case study: August 1, 2026 was on a Saturday, so it reads Sunday 2nd, Sunday 9th, Sunday 16th, Sunday 23nd, Sunday 30th... leaving Monday Aug 31 on the bottom row of the calendar.
     // Case study: The only worse scenario would be if the 1st was a Sunday and the month has 31 days. That would make Tuesday the 31st, and we'd only be able to access the first 5 days of next month in RISKY_BUT_FASTER mode.
     let RISKY_BUT_FASTER: boolean = ((day_num < 6) || (8 < day_num));
 
     // Are we already on the correct date?
-    const mobile_date_format : Locator = date_picker.getByText(short_date, {exact: false});
-    const desktop_date_format : Locator = date_picker.getByText(long_date, {exact: false});
+    const mobile_date_format : Locator = mobile_reservations.getByText(short_date, {exact: false});
+    const desktop_date_format : Locator = desktop_reservations.getByText(long_date, {exact: false});
     if (await (mobile_date_format.or(desktop_date_format).isVisible())) {
+      // [!TIP]
+      // If you get here, you should see it print 'MAIN LOOP' later
+
       // SUCCESS!
+      // ↓ ↓
       return true;
       // ^^^ EARLY RETURN
       // ==============================================================
     }
 
 
-      await date_picker.click();
+    console.log('Opening datepicker');
+      await openclose_date_picker.click();
       let calendar_el: Locator = p.locator('table.ant-picker-content');
+    console.log('Waiting for calendar to open');
       await calendar_el.waitFor({state: 'visible'});
 
       //console.log('MOBILE OR DESKTOP?');
@@ -515,7 +665,10 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
       let month_chooser_el: Locator = p.locator('div.ant-picker-header');
       let correct_month_shown: Locator = month_chooser_el.getByRole('button', {name: 'Choose a month'});
       let month_shown : string | null = await correct_month_shown.textContent();
-      //console.log("Current month: " + JSON.stringify(month_shown) + " vs. " + long_month + "/" + short_month);
+
+      // Recent example, if you want to take a look: https://github.com/yuzisee/nixos-config/actions/runs/45253196389/attempts/1
+      console.log("Current month: " + JSON.stringify(month_shown) + " vs. " + long_month + " or " + short_month);
+
       if ((month_shown != short_month) && (month_shown != long_month)) {
         // [INVARIANT]: A different month is showing than the one we want. Try to switch using the switcher.
 
@@ -657,7 +810,8 @@ async function book_best_slot(p: Page, target_ampm: 'AM' | 'PM'): Promise<string
     // https://mobileapp.courtreserve.com/Online/Reservations/ReadConsolidated/13233?page=1&pageSize=1000&take=1000&skip=0&jsonData={"orgId":13233,"timeZone":"America/Los_Angeles","browserTimeZone":"America/Vancouver","uiCulture":"en-US","costTypeId":141205,"customSchedulerId":16984,"reservationMinInterval":30,"selectedCourtIds":"52055,52038,52039,52051,52052,52033,52034,52056,52057,52041,52042,52049","selectedInstructorIds":"","memberIds":"","memberFamilyId":null,"embedCodeId":null,"isAdmin":false,"hideReservationDetailsOnMemberPortalScheduler":true,"openMatchesOnly":false,"requestData":"xuwoikBZZJqPUChS7Y2y4%2fkr8SExSV6J5Tsl7DiCX08aTtYL4kHc%2fPsTCemfz9KaXC0rCKGtuIEKfjEwqo4tixjft3qctZElQaeiZz29g4H%2fgxWocPJyy0WoEljrjxnVu1wTRmGztq5%2fzZXKC5ygEgC85wwyeiszSh6oCC7SCKpDq2K99GR0gXtcsyE3OrVHsV3ED%2bPCN3g%3d","shortDto":true,"kendoDate":{"year":2026,"month":11,"day":4}}
     (response.url().indexOf('mobileapp.courtreserve.com/Online/Reservations/ReadConsolidated') != -1) && (response.status() === 200) && (response.request().method() === 'GET')
   );
-  await p.getByTestId('scheduler-refresh-btn').click();
+  const intercept_fetch_slots_data : Locator = p.getByRole('main').getByRole('button', {name: 'Refresh scheduler'});
+  await intercept_fetch_slots_data.click();
   const slotsDataJsonObj : Response = await interceptSlotsData;
   console.log('What is the response type ' + slotsDataJsonObj);
   // console.log('What is the response content ' + (await slotsDataJsonObj.body()));
@@ -666,7 +820,7 @@ async function book_best_slot(p: Page, target_ampm: 'AM' | 'PM'): Promise<string
 
   await expect(p.locator(GENERIC_SPINNER)).toHaveCount(0, {timeout: 4 * 1000}); // Just make sure we aren't still loading. We need all the rows to be populated before we continue.
 
-  let schedule_parent : Locator = p.getByTestId('scheduler-refresh-btn').locator('xpath=..').locator('xpath=..');
+  let schedule_parent : Locator = intercept_fetch_slots_data.locator('xpath=..').locator('xpath=..');
   let schedule_el : Locator = schedule_parent.locator('> :last-child'); // <div class="acss-1q66mfy" style="position: relative;">
 
   let schedule_two_columns = await schedule_el.locator('> *').all() as [Locator, Locator]; // all children
@@ -945,14 +1099,41 @@ async function wait_for_lottery(p: Page) : Promise<boolean> {
 async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
 
   // On mobile, we have:
-  // div[data-testid=reservation-create-overlay]
+  // main.cr-mobile-content
+  //  div[data-area=online]
   //   div
-  //     div[data-testid=reservation-create-page]
-  //       div[data-testid=reservation-create-page-inner]
-  //         form[data-testid=reservation-form]
-  //           div[data-testid="reservation-card]
-  //   div
-  //     div[data-testid=reservation-mobile-footer]
+  //    div
+  //    div
+  //     div
+  //      (everything that's part of the page before the modal)
+  //     div
+  //      div // formerly [data-testid=reservation-create-overlay]
+  //       div[data-area=online]
+  //        div // formerly [data-testid=reservation-create-page]
+  //         div // formerly [data-testid=reservation-create-page-inner]
+  //         form // formerly [data-testid=reservation-form]
+  //          div // formerly [data-testid=reservation-card]
+  //           ...
+  //           div.cr-reservation-section-date-time
+  //           div.cr-reservation-section-date-time-controls
+  //           div.cr-reservation-section-date-time-players
+  //           div
+  //             div[data-testid=reservation-section-disclosure]
+  //           div
+  //           div
+  //            div
+  //             div "Order Summary"
+  //             ...
+  //      div
+  //       div // formerly [data-testid=reservation-mobile-footer]
+  //        div
+  //         div
+  //          span
+  //           span "Total Due"
+  //          span "$16.0"
+  //        div
+  //         button[data-testid=reservation-mobile-back-btn]
+  //         button[data-testid=reservation-mobile-submit-btn]
 
   // On desktop, we have:
   // div[role=dialog]
@@ -963,12 +1144,38 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
   //       div[data-testid=reservation-create-page]
   //         div[data-testid=reservation-create-page-inner]
   //           form[data-testid=reservation-form]
-  //             div[data-testid="reservation-card]
+  //             div // formerly [data-testid="reservation-card]
+  //               div.cr-reservation-section-date-time
+  //               div.cr-reservation-section-date-time-controls
+  //               div.cr-reservation-section-date-time-players
+  //               div
+  //                 div[data-testid=reservation-section-disclosure]
+  //               div
+  //               div
+  //                div
+  //                 div "Order Summary"
+  //             ...
   //   div.ant-modal-footer
-  //     div[data-testid=reservation-mobile-footer]
+  //    div // formerly [data-testid=reservation-mobile-footer]
+  //     div
+  //      div
+  //       span "Total Due"
+  //       span "$16.0"
+  //     div
+  //      button[data-testid=reservation-mobile-back-btn]
+  //      button[data-testid=reservation-mobile-submit-btn]
 
-  let booking_system_el: Locator = p.getByTestId('reservation-create-page');
-  await booking_system_el.getByText('Order Summary').waitFor({state: 'visible'});
+  let booking_form_el: Locator = p.locator('form > div > div.cr-reservation-section-date-time').locator('xpath=..').locator('xpath=..');
+  try {
+  await booking_form_el.getByText('Order Summary').waitFor({state: 'visible', timeout: 130 * 1000});
+  } catch (e) {
+    if (e instanceof errors.TimeoutError) {
+      console.warn((await p.locator('body').innerHTML()) + "\r\n\r\nDid we 'reservation-create-page' or not??");
+      await p.locator('body').ariaSnapshot().then(function(val) { console.log(val); } );
+      await p.screenshot({ path: 'reservation-create-page_' + (new Date()).valueOf() + '.png', fullPage: true });
+    }
+    throw e;
+  }
   // console.log('Reservation card: READY? ' + (await booking_system_el.getAttribute('class')));
   // await booking_system_el.ariaSnapshot().then(function(val) { console.log(val); } );
   /*
@@ -989,9 +1196,9 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
 - checkbox "I agree to the terms above"
 - text: Order Summary
    */
-  console.log('Reservation card: containing form ' + (await booking_system_el.locator('form').getAttribute('class')));
-  let booking_form_el: Locator = booking_system_el.locator('form').getByTestId('reservation-card');
-  console.log('Reservation card: order summary ' + (await booking_form_el.getAttribute('class')));
+  console.log('Reservation card: containing form ' + (await booking_form_el.getAttribute('class')));
+  // let booking_form_el: Locator = booking_system_el.locator('form').getByTestId('reservation-card');
+  // console.log('Reservation card: order summary ' + (await booking_form_el.getAttribute('class')));
 
 
   let disclosure_agree_el: Locator = booking_form_el.getByTestId('reservation-section-disclosure');
@@ -1075,7 +1282,10 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
 
   const totalDueAmount: string | null = await booking_form_el.getByTestId('reservation-cost-summary').textContent();
 
-  let booking_form_submit : Locator = p.getByTestId('reservation-mobile-footer').getByTestId('reservation-mobile-submit-btn');
+  const mobile_scope : Locator = p.locator('main.cr-mobile-content');
+  const desktop_footerscope : Locator = p.locator('div.ant-modal-footer');
+
+  const booking_form_submit : Locator = (mobile_scope.or(desktop_footerscope)).getByTestId('reservation-mobile-submit-btn');
 
   if (LAUNCH_MODE == 'prod') {
     console.log(
@@ -1593,19 +1803,30 @@ test('try booking pickleball', async ({ page }) => {
 
   await login_username_password(page, ready_u!, ready_p!);
 
-  console.log('Where are we going next? If the next step takes more than 15s maybe we got redirected? Did your waiver expire???');
+  const expected_login_success_url : URL = new URL(start_url); // because some redirects aren't allowed and instead you get sent to /Online/Portal/Index/...?isLoginRedirect=true
+  console.log('Where are we going next? If the next step to ' + start_url + ' takes more than 15s maybe we got redirected? Did your waiver expire???');
   try {
-    await page.waitForURL(start_url + '*', {timeout: 15 * 1000});
+    await page.waitForURL(
+      (p_url) => (p_url.origin === expected_login_success_url.origin) && ((p_url.pathname === expected_login_success_url.pathname) || (p_url.searchParams.get('isLoginRedirect')?.toLowerCase() == 'true'))
+      ,
+      {timeout: 15 * 1000}
+    );
+    // await page.waitForURL(start_url + '*', {timeout: 15 * 1000});
     console.log('Ok, it seems we are logged in! ' + page.url());
   } catch (e) {
     if (e instanceof errors.TimeoutError) {
-      console.log("We didn't make it to → " + start_url + ' … so I guess we got redirected to ' + page.url());
-      // Maybe we can force it now that we are logged in??
-      await page.goto(start_url);
-      // TODO(from joseph): Is there a way to go straight to 'https://app.courtreserve.com/Online/Reservations/Bookings/13233?sId=16984' (it doesn't redirect properly if you aren't yet logged in...)
+      console.log("We didn't make it to → " + start_url + ' nor even isLoginRedirect … so I guess we got redirected? Did login fail? ... ' + page.url());
     } else {
       throw e;
     }
+  }
+
+  if (page.url() === start_url) {
+    console.log('We are on the correct page after login. Proceed!');
+  } else {
+    // Maybe we can force it now that we are logged in??
+    await page.goto(start_url);
+    // TODO(from joseph): Is there a way to go straight to 'https://app.courtreserve.com/Online/Reservations/Bookings/13233?sId=16984' (it doesn't redirect properly if you aren't yet logged in...)
   }
 
   console.log("Alright, let's book a slot " + page.url());
