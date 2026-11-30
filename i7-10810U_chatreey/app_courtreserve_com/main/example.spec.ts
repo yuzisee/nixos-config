@@ -1800,20 +1800,30 @@ test('try booking pickleball', async ({ page }) => {
 
   await login_username_password(page, ready_u!, ready_p!);
 
-  const expected_login_success_url_startswith : string = start_url.split('?')[0]; // because the query string doesn't get picked up by the isLoginRedirect on their system
-  console.log('Where are we going next? If the next step to ' + expected_login_success_url_startswith + ' takes more than 15s maybe we got redirected? Did your waiver expire???');
+  const expected_login_success_url : URL = new URL(start_url); // because some redirects aren't allowed and instead you get sent to /Online/Portal/Index/...?isLoginRedirect=true
+  console.log('Where are we going next? If the next step to ' + start_url + ' takes more than 15s maybe we got redirected? Did your waiver expire???');
   try {
-    await page.waitForURL(expected_login_success_url_startswith + '*', {timeout: 15 * 1000});
+    await page.waitForURL(
+      (p_url) => (p_url.origin === expected_login_success_url.origin) && ((p_url.pathname === expected_login_success_url.pathname) || (p_url.searchParams.get('isLoginRedirect')?.toLowerCase() == 'true'))
+      ,
+      {timeout: 15 * 1000}
+    );
+    // await page.waitForURL(start_url + '*', {timeout: 15 * 1000});
     console.log('Ok, it seems we are logged in! ' + page.url());
   } catch (e) {
     if (e instanceof errors.TimeoutError) {
-      console.log("We didn't make it to → " + start_url + ' … so I guess we got redirected to ' + page.url());
-      // Maybe we can force it now that we are logged in??
-      await page.goto(start_url);
-      // TODO(from joseph): Is there a way to go straight to 'https://app.courtreserve.com/Online/Reservations/Bookings/13233?sId=16984' (it doesn't redirect properly if you aren't yet logged in...)
+      console.log("We didn't make it to → " + start_url + ' nor even isLoginRedirect … so I guess we got redirected? Did login fail? ... ' + page.url());
     } else {
       throw e;
     }
+  }
+
+  if (page.url() === start_url) {
+    console.log('We are on the correct page after login. Proceed!');
+  } else {
+    // Maybe we can force it now that we are logged in??
+    await page.goto(start_url);
+    // TODO(from joseph): Is there a way to go straight to 'https://app.courtreserve.com/Online/Reservations/Bookings/13233?sId=16984' (it doesn't redirect properly if you aren't yet logged in...)
   }
 
   console.log("Alright, let's book a slot " + page.url());
