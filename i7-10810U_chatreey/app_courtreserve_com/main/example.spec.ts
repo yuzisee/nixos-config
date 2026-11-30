@@ -171,7 +171,6 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
   const yyyy_mm_dd: string = year_num + '-' + ((month_zerobased < 9) ? '0': '') + (month_zerobased + 1) + '-' + ((day_num < 10) ? '0' : '') + day_num;
 
    console.log('SEARCHING FOR ' + short_date + ' or ' + long_date);
-   console.log('Quickjump if possible to ' + yyyy_mm_dd);
 
    const mobile_reservations : Locator = p.getByRole('banner').getByText('Pickleball Reservations');
  /*
@@ -196,6 +195,7 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
 
    const desktop_reservations : Locator = p.getByTestId('scheduler-toolbar-title');
    await mobile_reservations.or(desktop_reservations).waitFor({state: 'visible'});
+   console.log('Quickjump if possible to ' + yyyy_mm_dd);
 
   /*
   <div class="acss-oev34">
@@ -220,6 +220,7 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
   </div>
   */
    await expect(p.locator(GENERIC_SPINNER)).toHaveCount(0, {timeout: 9 * 1000});
+   // console.log('No more spinner. Proceed.');
 
    // DESKTOP
    /*
@@ -293,7 +294,25 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
    // ...on Desktop it's 'div[data-testid="scheduler-date-label-wrap"] > span[data-testid="scheduler-date-label"]'
    const date_picker : Locator = p.getByTestId('scheduler-date-label');
    // so 'scheduler-date-label' is the testid for both mobile & desktop view.
-   await date_picker.waitFor({state: 'visible'});
+  try {
+    await date_picker.waitFor({state: 'visible', timeout: 20 * 1000});
+  } catch (e) {
+    if (e instanceof errors.TimeoutError) {
+      // Strange because https://github.com/yuzisee/nixos-config/actions/runs/43943628104/attempts/1
+      // would "Error: The action 'Book within 6 hours' has timed out after 30 minutes." after
+
+      // WAKEUP: 2026-11-16T19:59:56.982Z UTC
+      // BEGIN LONG WAIT
+      // SEARCHING FOR Nov 24 or November 24
+      // Quickjump if possible to 2026-11-24
+
+      console.warn((await schedule_el.innerHTML()) + "\r\n\r\nNo scheduler-date-label anymore? What is it then?");
+      await p.locator('body').ariaSnapshot().then(function(val) { console.log(val); } );
+      await p.screenshot({ path: 'scheduler-date-label_' + (new Date()).valueOf() + '.png', fullPage: true });
+    }
+
+    throw e;
+  }
 
     // Case study: August 1, 2026 was on a Saturday, so it reads Sunday 2nd, Sunday 9th, Sunday 16th, Sunday 23nd, Sunday 30th... leaving Monday Aug 31 on the bottom row of the calendar.
     // Case study: The only worse scenario would be if the 1st was a Sunday and the month has 31 days. That would make Tuesday the 31st, and we'd only be able to access the first 5 days of next month in RISKY_BUT_FASTER mode.
@@ -303,15 +322,21 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
     const mobile_date_format : Locator = date_picker.getByText(short_date, {exact: false});
     const desktop_date_format : Locator = date_picker.getByText(long_date, {exact: false});
     if (await (mobile_date_format.or(desktop_date_format).isVisible())) {
+      // [!TIP]
+      // If you get here, you should see it print 'MAIN LOOP' later
+
       // SUCCESS!
+      // ↓ ↓
       return true;
       // ^^^ EARLY RETURN
       // ==============================================================
     }
 
 
+    console.log('Opening datepicker');
       await date_picker.click();
       let calendar_el: Locator = p.locator('table.ant-picker-content');
+    console.log('Waiting for calendar to open');
       await calendar_el.waitFor({state: 'visible'});
 
       //console.log('MOBILE OR DESKTOP?');
@@ -515,7 +540,10 @@ async function refresh_until_date_available(p: Page, year_num: number, month_zer
       let month_chooser_el: Locator = p.locator('div.ant-picker-header');
       let correct_month_shown: Locator = month_chooser_el.getByRole('button', {name: 'Choose a month'});
       let month_shown : string | null = await correct_month_shown.textContent();
-      //console.log("Current month: " + JSON.stringify(month_shown) + " vs. " + long_month + "/" + short_month);
+
+      // Recent example, if you want to take a look: https://github.com/yuzisee/nixos-config/actions/runs/45253196389/attempts/1
+      console.log("Current month: " + JSON.stringify(month_shown) + " vs. " + long_month + " or " + short_month);
+
       if ((month_shown != short_month) && (month_shown != long_month)) {
         // [INVARIANT]: A different month is showing than the one we want. Try to switch using the switcher.
 
