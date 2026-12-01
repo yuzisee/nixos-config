@@ -19,6 +19,8 @@ const FAVOURITE_TIMES_BEST_FIRST: Record<'AM' | 'PM', string[]> = {
 // [!NOTE]
 // Only ONE of the FAVOURITE_TIMES_BEST_FIRST lists will be considered, based on the value of `preset_ampm` in https://github.com/yuzisee/nixos-config/blob/8b133175f158cecd1a55d5cc74fe878ffc7d45bd/.github/workflows/bookit.yml#L40-L49
 
+const DURATION_STR: string = '1 hour';
+
 const HOME_URL: string = 'https://mobileapp.courtreserve.com/Online/Reservations/Bookings/13233?sId=16984';
 // const HOME_URL: string = 'https://app.courtreserve.com/Online/Portal/Index/13233';
 //// const HOME_URL: string = 'https://app.courtreserve.com/Online/Reservations/Bookings/13233?sId=16984';
@@ -1245,14 +1247,14 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
 - checkbox "I agree to the terms above" [checked]
 - text: Order Summary
    */
-  const desktop_duration : Locator = p.getByRole('listbox').getByRole('option', {name: '1 hour', exact: true});
+  const desktop_duration : Locator = p.getByRole('listbox').getByRole('option', {name: DURATION_STR, exact: true});
   // await booking_form_el.ariaSnapshot().then(function(val) { console.log(val); } );
   // console.log('↑ BEFORE // AFTER ↓');
   // await p.waitForTimeout(2.5 * 1000.0);
   // await booking_form_el.ariaSnapshot().then(function(val) { console.log(val); } );
 
   // Mobile:
-  const mobile_duration : Locator = p.getByRole('dialog', {name: 'Duration'}).getByRole('button', {name: '1 hour', exact: true});
+  const mobile_duration : Locator = p.getByRole('dialog', {name: 'Duration'}).getByRole('button', {name: DURATION_STR, exact: true});
   /*
    <div class="ant-drawer-section" role="dialog" aria-labelledby="_r_p_" aria-modal="true" style="display: flex; flex-direction: column; height: auto; max-height: 70vh; background: var(--ant-color-bg-container);">
      <div class="ant-drawer-header" style="background: transparent; border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor; padding: 4px; flex-shrink: 0;">
@@ -1278,18 +1280,23 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
    </div>
    */
 
+  console.log('Reservation card: choosing duration = ' + DURATION_STR);
   await desktop_duration.or(mobile_duration).click();
-
-  const totalDueAmount: string | null = await booking_form_el.getByTestId('reservation-cost-summary').textContent();
+  console.log(await booking_form_el.textContent());
+  console.log(':uarr All form fields (well, at least the ones that we will be setting here)');
 
   const mobile_scope : Locator = p.locator('main.cr-mobile-content');
   const desktop_footerscope : Locator = p.locator('div.ant-modal-footer');
 
   const booking_form_submit : Locator = (mobile_scope.or(desktop_footerscope)).getByTestId('reservation-mobile-submit-btn');
+  const reservation_mobile_footer : Locator = booking_form_submit.locator('xpath=..').locator('xpath=..');
+
+  const reservation_cost_summary: string | null = await reservation_mobile_footer.locator('> div:first-child').textContent();
 
   if (LAUNCH_MODE == 'prod') {
     console.log(
-     '↳ ' + totalDueAmount + ' READY TO BOOK ' + (new Date().toISOString()) + ' UTC, ' + (await booking_form_submit.innerHTML()) + "\r\n\r\n" + dbg_msg
+     '↳ ' + reservation_cost_summary + ' READY TO BOOK ' +
+     (new Date().toISOString()) + ' UTC, ' + (await booking_form_submit.innerHTML()) + "\r\n\r\n" + dbg_msg
     );
 
     await booking_form_submit.click();
@@ -1379,7 +1386,7 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
   } else {
     // INVARIANT: I guess `LAUNCH_MODE == 'dev'`
     console.log(
-     '↳ ' + totalDueAmount + ' READY TO BOOK ' +
+     '↳ ' + reservation_cost_summary + ' READY TO BOOK ' +
      (await booking_form_submit.first().ariaSnapshot())
     );
 
