@@ -19,6 +19,8 @@ const FAVOURITE_TIMES_BEST_FIRST: Record<'AM' | 'PM', string[]> = {
 // [!NOTE]
 // Only ONE of the FAVOURITE_TIMES_BEST_FIRST lists will be considered, based on the value of `preset_ampm` in https://github.com/yuzisee/nixos-config/blob/8b133175f158cecd1a55d5cc74fe878ffc7d45bd/.github/workflows/bookit.yml#L40-L49
 
+const DURATION_STR: string = '1 hour';
+
 const HOME_URL: string = 'https://mobileapp.courtreserve.com/Online/Reservations/Bookings/13233?sId=16984';
 // const HOME_URL: string = 'https://app.courtreserve.com/Online/Portal/Index/13233';
 //// const HOME_URL: string = 'https://app.courtreserve.com/Online/Reservations/Bookings/13233?sId=16984';
@@ -812,6 +814,7 @@ async function book_best_slot(p: Page, target_ampm: 'AM' | 'PM'): Promise<string
   );
   const intercept_fetch_slots_data : Locator = p.getByRole('main').getByRole('button', {name: 'Refresh scheduler'});
   await intercept_fetch_slots_data.click();
+  console.log('Waiting to intercept AJAX response data after ' + (await intercept_fetch_slots_data.innerHTML()));
   const slotsDataJsonObj : Response = await interceptSlotsData;
   console.log('What is the response type ' + slotsDataJsonObj);
   // console.log('What is the response content ' + (await slotsDataJsonObj.body()));
@@ -1245,14 +1248,14 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
 - checkbox "I agree to the terms above" [checked]
 - text: Order Summary
    */
-  const desktop_duration : Locator = p.getByRole('listbox').getByRole('option', {name: '1 hour', exact: true});
+  const desktop_duration : Locator = p.getByRole('listbox').getByRole('option', {name: DURATION_STR, exact: true});
   // await booking_form_el.ariaSnapshot().then(function(val) { console.log(val); } );
   // console.log('↑ BEFORE // AFTER ↓');
   // await p.waitForTimeout(2.5 * 1000.0);
   // await booking_form_el.ariaSnapshot().then(function(val) { console.log(val); } );
 
   // Mobile:
-  const mobile_duration : Locator = p.getByRole('dialog', {name: 'Duration'}).getByRole('button', {name: '1 hour', exact: true});
+  const mobile_duration : Locator = p.getByRole('dialog', {name: 'Duration'}).getByRole('radio', {name: DURATION_STR, exact: true});
   /*
    <div class="ant-drawer-section" role="dialog" aria-labelledby="_r_p_" aria-modal="true" style="display: flex; flex-direction: column; height: auto; max-height: 70vh; background: var(--ant-color-bg-container);">
      <div class="ant-drawer-header" style="background: transparent; border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor; padding: 4px; flex-shrink: 0;">
@@ -1266,30 +1269,39 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
        </div>
      </div>
      <div class="ant-drawer-body" style="background: transparent; padding-block: 0px; padding-inline: 0px; overflow: hidden; display: flex; flex-direction: column; flex: 1 1 0%; min-height: 0px;">
-       <div class="ant-flex css-ry7cab css-var-_r_3_ ant-flex-align-stretch ant-flex-vertical" style="flex-direction: column; justify-self: center; max-width: 100%; flex: 1 1 0%; min-height: 0px; overflow: auto; width: 100%; padding-block-end: var(--cr-safe-area-bottom, env(safe-area-inset-bottom, 0px));">
-         <div class=""><div class="acss-1vqir4">
-	   <button class="acss-1exicps" data-selected="true" type="button"><span class="acss-rimv92">30 minutes</span><span class="acss-17ami2x"><span class="anticon" role="img"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span></span></button>
-	   <button class="acss-1y53bzn" type="button"><span class="acss-rimv92">1 hour</span></button>
-	   <button class="acss-1y53bzn" type="button"><span class="acss-rimv92">1 hour &amp; 30 minutes</span></button>
-	   <button class="acss-1y53bzn" type="button"><span class="acss-rimv92">2 hours</span></button>
-         </div></div>
+      <div class="ant-flex css-viwxw0 css-var-_r_3_ ant-flex-align-stretch ant-flex-vertical" style="flex-direction: column; flex: 1 1 0%; min-height: 0px; overflow: auto; width: 100%;">
+       <div class="ant-flex css-viwxw0 css-var-_r_3_ ant-flex-align-stretch ant-flex-vertical" style="flex-direction: column; margin-inline: auto; max-width: 100%; width: 100%; padding-block-end: var(--cr-safe-area-bottom, env(safe-area-inset-bottom, 0px));">
+        <div>
+	 <div class="ant-flex css-viwxw0 css-var-_r_3_ ant-flex-align-stretch ant-flex-vertical" data-drawer-list="true" role="radiogroup" style="flex-direction: column; width: 100%;">
+	  <div aria-checked="false" class="acss-ln5bmu" data-drawer-row="true" data-list="check" role="radio" tabindex="0"><div class="ant-flex css-viwxw0 css-var-_r_3_ ant-flex-align-stretch ant-flex-vertical" style="flex-direction: column; flex: 1 1 0%; min-width: 0px; gap: 2px;"><span class="acss-16ihe9x" data-row-label="true">30 minutes</span></div></div>
+	  <div aria-checked="true" class="acss-ln5bmu" data-drawer-row="true" data-list="check" role="radio" tabindex="0"><div class="ant-flex css-viwxw0 css-var-_r_3_ ant-flex-align-stretch ant-flex-vertical" style="flex-direction: column; flex: 1 1 0%; min-width: 0px; gap: 2px;"><span class="acss-16ihe9x" data-row-label="true">1 hour</span></div><span class="anticon" role="img" aria-hidden="true" data-row-side="true" style="color: var(--ant-color-text); flex-shrink: 0;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span></div>
+	  <div aria-checked="false" class="acss-ln5bmu" data-drawer-row="true" data-list="check" role="radio" tabindex="0"><div class="ant-flex css-viwxw0 css-var-_r_3_ ant-flex-align-stretch ant-flex-vertical" style="flex-direction: column; flex: 1 1 0%; min-width: 0px; gap: 2px;"><span class="acss-16ihe9x" data-row-label="true">1 hour &amp; 30 minutes</span></div></div>
+	  <div aria-checked="false" class="acss-ln5bmu" data-drawer-row="true" data-list="check" role="radio" tabindex="0"><div class="ant-flex css-viwxw0 css-var-_r_3_ ant-flex-align-stretch ant-flex-vertical" style="flex-direction: column; flex: 1 1 0%; min-width: 0px; gap: 2px;"><span class="acss-16ihe9x" data-row-label="true">2 hours</span></div></div>
+         </div>
+	</div>
        </div>
+      </div>
      </div>
    </div>
    */
 
+  console.log('Reservation card: choosing duration = ' + DURATION_STR);
   await desktop_duration.or(mobile_duration).click();
-
-  const totalDueAmount: string | null = await booking_form_el.getByTestId('reservation-cost-summary').textContent();
+  console.log(await booking_form_el.textContent());
+  console.log(':uarr All form fields (well, at least the ones that we will be setting here)');
 
   const mobile_scope : Locator = p.locator('main.cr-mobile-content');
   const desktop_footerscope : Locator = p.locator('div.ant-modal-footer');
 
   const booking_form_submit : Locator = (mobile_scope.or(desktop_footerscope)).getByTestId('reservation-mobile-submit-btn');
+  const reservation_mobile_footer : Locator = booking_form_submit.locator('xpath=..').locator('xpath=..');
+
+  const reservation_cost_summary: string | null = await reservation_mobile_footer.locator('> div:first-child').textContent();
 
   if (LAUNCH_MODE == 'prod') {
     console.log(
-     '↳ ' + totalDueAmount + ' READY TO BOOK ' + (new Date().toISOString()) + ' UTC, ' + (await booking_form_submit.innerHTML()) + "\r\n\r\n" + dbg_msg
+     '↳ ' + reservation_cost_summary + ' READY TO BOOK ' +
+     (new Date().toISOString()) + ' UTC, ' + (await booking_form_submit.innerHTML()) + "\r\n\r\n" + dbg_msg
     );
 
     await booking_form_submit.click();
@@ -1379,7 +1391,7 @@ async function fill_out_form(p: Page, dbg_msg: string) : Promise<boolean> {
   } else {
     // INVARIANT: I guess `LAUNCH_MODE == 'dev'`
     console.log(
-     '↳ ' + totalDueAmount + ' READY TO BOOK ' +
+     '↳ ' + reservation_cost_summary + ' READY TO BOOK ' +
      (await booking_form_submit.first().ariaSnapshot())
     );
 
@@ -1456,7 +1468,7 @@ interface QuickMonth {
 }
 
 async function login_username_password(p: Page, u_str: string, p_str: string) : Promise<boolean> {
-  // console.log('Hello hello hello');
+  console.log('>>> BEGIN login_username_password');
   // await page.locator('body').ariaSnapshot().then(function(val) { console.log(val); } );
 /*
 - img
@@ -1797,6 +1809,7 @@ test('try booking pickleball', async ({ page }) => {
   let need_login_btn: Locator = page.getByTestId('header-login-btn'); // locator('header[data-testid="portal-header"]').getByRole('link', {name: 'Log In', exact: true});
   if (await locator_visible(need_login_btn, 17000)) { // Ever since they switched to ShellSkeleton or ant-skeleton or something, it got slower. Used to be 2000ms
     await need_login_btn.click();
+    console.log('Sometimes this step can hang. Is it waiting for the click to resolve, or is it waiting for the URL to load?');
     await page.waitForURL('**/Online/Account/Login/**'); // by default, waitForURL does not timeout... https://playwright.dev/docs/test-timeouts#advanced-low-level-timeouts
     // e.g. https://app.courtreserve.com/Online/Account/Login/13233
   }
