@@ -242,6 +242,21 @@ so that it doesn't need Redis
 
 Although, be aware that https://www.librechat.ai/docs/configuration/scheduled_chats says "Scheduled Chats are experimental and off until you opt in."
 
+## External Links
+
+ALLOW_SHARED_LINKS_PUBLIC=true
+
+# Cost Tuning
+
+Add
+```yaml
+interface:
+  contextUsage: true
+  contextCost: true
+```
+
+to librechat.yaml
+
 # Billing
 
 Jina.ai
