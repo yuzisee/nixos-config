@@ -197,11 +197,41 @@ function RANGEOFCERTAINTY(data_array) {
   } else {
     "You have too many different values. " + JSON.stringify(value_tracker.getAsList()) + " Which do I use as 'Y' and which do I use as 'N'? Please give me data that only has two different values e.g. true or false..."
   }
+} // end RANGEOFCERTAINTY
+
+
+
+function RANGEOFCERTAINTY_INLINE(x_n, x_d) {
+  if (((typeof x_n) == 'number') && ((typeof x_d) == 'number') && (x_n <= x_d)) {
+          return agresti_coull(3, {'n_s': x_n, 'n_f': x_d - x_n}).displayStr;
+        } else if ((x_n == '') && (x_d == '')) {
+          return '∅';
+        } else {
+          return 'n/a ' + JSON.stringify(x_n) + ' ÷ ' + JSON.stringify(x_d);
+        }
 }
 
 function RANGEOFCERTAINTYND(numerator, denominator) {
   if (((typeof numerator) == 'number') && ((typeof denominator) == 'number') && (numerator <= denominator)) {
     return agresti_coull(3, {'n_s': numerator, 'n_f': denominator - numerator}).displayStr;
+  } else if (Array.isArray(numerator) && Array.isArray(denominator)) {
+    if (
+    (numerator.length == 1) && (denominator.length == 1) &&
+    Array.isArray(numerator[0]) && Array.isArray(denominator[0]) &&
+    (numerator[0].length == denominator[0].length)
+    ) {
+      // Two rows. Let's do our best!
+      return [numerator[0].map((x, i) => RANGEOFCERTAINTY_INLINE(x, denominator[0][i]))];
+    } else if (
+      (numerator.length == denominator.length) &&
+      numerator.every((x) => (x.length == 1)) &&
+      denominator.every((x) => (x.length == 1))
+    ) {
+      // Two columns!
+      return numerator.map((x_ns, i) => RANGEOFCERTAINTY_INLINE(x_ns[0], denominator[i][0]));
+    } else {
+      return "[ERROR] usage: RANGEOFCERTAINTYND(numerator, denominator) and not " + JSON.stringify(numerator) + ' ' + JSON.stringify(denominator);
+    }
   } else {
     return "[ERROR] usage: RANGEOFCERTAINTYND(numerator, denominator)";
   }
