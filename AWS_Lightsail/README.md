@@ -48,6 +48,8 @@ Also, https://aistudio.google.com/api-keys for GOOGLE_KEY (which is different fr
 
 Plus, Grok API
 
+(We are using https://api.meta.ai/v1 + https://dev.meta.ai/logo/meta-logo-with-text.svg + muse-spark-1.3-contributor until the https://dev.meta.ai credits run out)
+
 # DNS
 
 3.146.152.117
@@ -196,7 +198,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 uvx zulipchat-mcp --zulip-config-file ~/.zuliprc
 
 
-`vi /home/ubuntu/LibreChat/docker-compose.zuliprc.yml`
+`vi /home/ubuntu/LibreChat/docker-compose.zuliprc_letsencrypt.yml`
 ```yml
 services:
   api:
@@ -205,6 +207,9 @@ services:
         source: /home/ubuntu/.zuliprc
         target: /app/.zuliprc
         read_only: true
+  client:
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
 ```
 
 `cd LibreChat; vi librechat.yaml`
@@ -222,11 +227,12 @@ mcpServers:
 https://www.librechat.ai/docs/features/mcp
 Open "/configuration?tab=mcp" in the admin portal
 
+```
+/usr/bin/docker compose -f /home/ubuntu/LibreChat/deploy-compose.yml -f /home/ubuntu/LibreChat/docker-compose.zuliprc_letsencrypt.yml exec api bash
+/usr/bin/docker compose -f /home/ubuntu/LibreChat/deploy-compose.yml -f /home/ubuntu/LibreChat/docker-compose.zuliprc_letsencrypt.yml logs --tail=150 api
+```
 
-/usr/bin/docker compose -f /home/ubuntu/LibreChat/deploy-compose.yml -f /home/ubuntu/LibreChat/docker-compose.zuliprc.yml exec api bash
-/usr/bin/docker compose -f /home/ubuntu/LibreChat/deploy-compose.yml -f /home/ubuntu/LibreChat/docker-compose.zuliprc.yml logs --tail=150 api
-
-Update `/etc/letsencrypt/renewal/huang.bot.conf` to include the new "-f /home/ubuntu/LibreChat/docker-compose.zuliprc.yml" arguments
+Update `/etc/letsencrypt/renewal/huang.bot.conf` to include the new "-f /home/ubuntu/LibreChat/docker-compose.zuliprc_letsencrypt.yml" arguments
 
 ## Scheduled tasks
 
@@ -235,6 +241,21 @@ SCHEDULES_SINGLE_PROCESS=true
 so that it doesn't need Redis
 
 Although, be aware that https://www.librechat.ai/docs/configuration/scheduled_chats says "Scheduled Chats are experimental and off until you opt in."
+
+## External Links
+
+ALLOW_SHARED_LINKS_PUBLIC=true
+
+# Cost Tuning
+
+Add
+```yaml
+interface:
+  contextUsage: true
+  contextCost: true
+```
+
+to librechat.yaml
 
 # Billing
 
@@ -247,9 +268,10 @@ https://www.librechat.ai/docs/remote/docker_linux
 not https://www.librechat.ai/docs/local/docker ← that's for local development I think
 ```sh
 cd LibreChat
-/usr/bin/docker compose -f /home/ubuntu/LibreChat/deploy-compose.yml -f /home/ubuntu/LibreChat/docker-compose.zuliprc.yml down
-docker images -a | grep "librechat" | awk '{print $3}' | xargs docker rmi
+/usr/bin/docker compose -f /home/ubuntu/LibreChat/deploy-compose.yml -f /home/ubuntu/LibreChat/docker-compose.zuliprc_letsencrypt.yml down
+# docker images -a | grep "librechat" | awk '{print $2}' | xargs docker rmi
+docker images -a -q --filter "reference=**/*librechat*/**" | xargs docker rmi
 git pull
-docker compose -f ./deploy-compose.yml -f /home/ubuntu/LibreChat/docker-compose.zuliprc.yml pull
-sudo docker compose -f ./deploy-compose.yml -f /home/ubuntu/LibreChat/docker-compose.zuliprc.yml up -d
+docker compose -f ./deploy-compose.yml -f /home/ubuntu/LibreChat/docker-compose.zuliprc_letsencrypt.yml pull
+sudo docker compose -f ./deploy-compose.yml -f /home/ubuntu/LibreChat/docker-compose.zuliprc_letsencrypt.yml up -d
 ```
