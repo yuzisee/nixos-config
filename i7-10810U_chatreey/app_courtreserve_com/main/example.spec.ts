@@ -2486,7 +2486,7 @@ Pickleball`, 'a2', 'h2'));
   if (actual_autocancel.indexOf('cancel the FIRSTNAME LASTNAME') == -1) {
     throw new Error('Who are you recommending that we modify? ' + JSON.stringify(actual_autocancel));
   }
-  if (actual_autocancel.indexOf('cancel the SECOND_PERSON') == 1) {
+  if (actual_autocancel.indexOf('cancel the SECOND_PERSON') != -1) {
     throw new Error('Who are you recommending that we modify? ' + JSON.stringify(actual_autocancel));
   }
 
