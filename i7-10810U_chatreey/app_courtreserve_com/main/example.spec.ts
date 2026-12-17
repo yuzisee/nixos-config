@@ -1738,6 +1738,24 @@ function interpret_existing_booking(given_innertext : string, given_ariasnapshot
   };
 }
 
+function suggest_autocancel(current_bookings: Map<number, InterpretExistingBooking[]>) : string {
+  let retval_instructions : string = '';
+
+  let booked_times_so_far: Set<string> = new Set();
+  for (const i of [...current_bookings.keys()].reverse()) {
+    for (const b_dat of current_bookings.get(i)) {
+      const booked_date_and_time : string = b_dat.booking_day_desc + '@' + b.dat.booking_time_desc;
+      if (booked_times_so_far.has(booked_date_and_time)) {
+        retval_instructions += ' …already have another ' + booked_date_and_time + ' so should we cancel the ' + b_dat.booking_person + ' one? ';
+      } else {
+        booked_times_so_far.add(booked_date_and_time);
+      }
+    }
+  }
+
+  return retval_instructions;
+}
+
 // Overall strategy:
 // ================
 // PHASE 1: make sure you are logged in
@@ -2013,7 +2031,7 @@ test('try booking pickleball', async ({ page }) => {
 
 test('read upcoming reservations', async ({ page }) => {
   const all_bookings : string[] = ['Upcoming reservations:'];
-  const all_bookings_by_username : Map<string, InterpretExistingBooking[]> = new Map<string, InterpretExistingBooking[]>();
+  const all_bookings_by_login_idx : Map<number, InterpretExistingBooking[]> = new Map<string, InterpretExistingBooking[]>();
 
   test.setTimeout(120 * 1000); // Let's give it 2 minutes. Seems like the default value of 30s (https://playwright.dev/docs/test-timeouts) isn't quite enough to check 4 accounts
 
@@ -2387,7 +2405,7 @@ Playwright
         for (const activeBooking_one of await activeBooking_els.all()) {
           parsed_bookings.push(interpret_existing_booking(await activeBooking_one.innerText(), await activeBooking_one.ariaSnapshot(), await activeBooking_one.innerHTML()));
         }
-        all_bookings_by_username.set(cur_username, parsed_bookings);
+        all_bookings_by_login_idx.set(i, parsed_bookings);
 
         if (debug_login_result) {
           console.log('So what is happening now?');
@@ -2404,6 +2422,8 @@ Playwright
 
       const write_timestamp: SerializedDate = await localtime_datenow(page, undefined);
       all_bookings.push('This page was last refreshed on... ' + write_timestamp.local_isoString);
+
+      all_bookings.push(suggest_autocancel(all_bookings_by_login_idx));
 
       console.log('FOUND: ' + all_bookings.join('\n'));
 
@@ -2441,6 +2461,37 @@ Pickleball`;
   }
   if (actual_booking.booking_time_desc != '8:30 PM - 9:30 PM') {
     throw new Error('Time detection made a mistake during self-test' + JSON.stringify(actual_booking));
+  }
+
+  const test_duplicatebookings : Map<number, InterpretExistingBooking[]> = new Map<number, InterpretExistingBooking[]>()
+  test_duplicatebookings.set(1, [
+    actual_booking,
+    interpret_existing_booking(`Mon, Sep 28th, 8:30 PM - 9:30 PM
+FIRSTNAME LASTNAME
+Pickleball`, 'a1', 'h1')
+  ]);
+
+  test_duplicatebookings.set(2, []);
+  test_duplicatebookings.get(2).push(interpret_existing_booking(`Wed, Sep 30th, 8:30 PM - 9:30 PM
+SECOND_PERSON
+Pickleball`, 'a1', 'h1'));
+  test_duplicatebookings.get(2).push(interpret_existing_booking(`Tue, Sep 29th, 8:30 PM - 9:30 PM
+SECOND_PERSON
+Pickleball`, 'a2', 'h2'));
+
+  const actual_autocancel : string = test_duplicatebookings(test_duplicatebookings);
+  if (actual_autocancel.indexOf('already have another Tue, Sep 29th @ 8:30 PM - 9:30 PM') == -1) {
+    throw new Error('Wrong/non-deterministic duplicate detected? ' + JSON.stringify(sactual_autocancel));
+  }
+  if (actual_autocancel.indexOf('cancel the FIRSTNAME LASTNAME') == -1) {
+    throw new Error('Who are you recommending that we modify? ' + JSON.stringify(sactual_autocancel));
+  }
+  if (actual_autocancel.indexOf('cancel the SECOND_PERSONE') == 1) {
+    throw new Error('Who are you recommending that we modify? ' + JSON.stringify(sactual_autocancel));
+  }
+
+  if (actual_autocancel.split('…').length != 2) {
+    throw new Error('Too many recommended duplicates' + JSON.stringify(sactual_autocancel));
   }
 
   console.log('All pass');
